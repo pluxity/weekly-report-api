@@ -20,6 +20,8 @@ llm:
     output-price-per-million: ${OPENROUTER_OUTPUT_PRICE:2.50}
     site-url: ${OPENROUTER_SITE_URL:http://192.168.10.152:8080}
     site-name: ${OPENROUTER_SITE_NAME:PMS(local)}
+    # classify 에 reasoning.enabled=false 전송 여부 (추론을 끌 수 없는 모델이면 false)
+    disable-reasoning: ${OPENROUTER_DISABLE_REASONING:false}
   temperature: 0.1
   timeout-ms: 60000
 

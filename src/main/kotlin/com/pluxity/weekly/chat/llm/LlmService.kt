@@ -42,8 +42,13 @@ class LlmService(
             )
         }
 
+    /** classify 추론 제어. 모델이 추론 끄기를 지원할 때만 설정으로 켠다 (미지원 모델에 보내면 400). */
+    private val classifyReasoning: ReasoningConfig? =
+        ReasoningConfig().takeIf { properties.openrouter.disableReasoning }
+
     init {
-        log.info { "LLM OpenRouter: ${properties.openrouter.isEnabled}" }
+        val props = properties.openrouter
+        log.info { "LLM OpenRouter: ${props.isEnabled}, model=${props.model}, disableReasoning=${props.disableReasoning}" }
     }
 
     fun extractIntent(messages: List<Message>): LlmResult<IntentResult> = callWithRetry(messages, "Intent 추출", parse = ::parseIntent)
@@ -51,7 +56,7 @@ class LlmService(
     fun generate(messages: List<Message>): LlmResult<List<LlmAction>> = callWithRetry(messages, "LLM 액션 생성", parse = ::parseActions)
 
     fun classifyWeeklyReport(messages: List<Message>): LlmResult<WeeklyReportClassifyResult> =
-        callWithRetry(messages, "LLM classify", CLASSIFY_RESPONSE_FORMAT, REASONING_OFF, ::parseClassify)
+        callWithRetry(messages, "LLM classify", CLASSIFY_RESPONSE_FORMAT, classifyReasoning, ::parseClassify)
 
     fun matchWeeklyReport(messages: List<Message>): LlmResult<WeeklyReportMatchResult> =
         callWithRetry(messages, "LLM match", parse = ::parseMatch)
@@ -188,9 +193,6 @@ class LlmService(
         /** classify 응답을 스키마 JSON 하나로 강제 — 팀별로 객체를 나눠 내보내는 출력이 불가능해진다. */
         private val CLASSIFY_RESPONSE_FORMAT =
             ResponseFormat(jsonSchema = JsonSchemaSpec(name = ClassifySchema.NAME, schema = ClassifySchema.SCHEMA))
-
-        /** 분류·추출엔 추론이 불필요하다. 추론이 출력 예산을 먹어 본문이 잘리는 것도 막는다. */
-        private val REASONING_OFF = ReasoningConfig()
 
         private const val MAX_RETRIES = 3
         private const val INITIAL_BACKOFF_MS = 1000L
